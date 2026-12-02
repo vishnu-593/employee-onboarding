@@ -5,22 +5,24 @@ networks:
     driver: bridge
 
 volumes:
-  postgres-data:
-  mongo-data:
+  postgres-profile-data:
+  postgres-provision-data:
+  mongo-checklist-data:
+  mongo-notification-data:
   rabbitmq-data:
 
 services:
-  # ─── Infrastructure ───────────────────────────────────────────────────────
+  # ─── Databases (one per service) ──────────────────────────────────────────
 
-  postgres:
+  postgres-profile:
     image: postgres:16-alpine
-    container_name: postgres
+    container_name: postgres-profile
     environment:
       POSTGRES_USER:     ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB:       profile_db
     volumes:
-      - postgres-data:/var/lib/postgresql/data
-      - ./docker/postgres-init.sh:/docker-entrypoint-initdb.d/init.sh
+      - postgres-profile-data:/var/lib/postgresql/data
     networks: [onboarding-net]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
@@ -28,17 +30,47 @@ services:
       timeout: 5s
       retries: 5
 
-  mongo:
-    image: mongo:7.0
-    container_name: mongo
+  postgres-provision:
+    image: postgres:16-alpine
+    container_name: postgres-provision
+    environment:
+      POSTGRES_USER:     ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB:       provision_db
     volumes:
-      - mongo-data:/data/db
+      - postgres-provision-data:/var/lib/postgresql/data
+    networks: [onboarding-net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mongo-checklist:
+    image: mongo:7.0
+    container_name: mongo-checklist
+    volumes:
+      - mongo-checklist-data:/data/db
     networks: [onboarding-net]
     healthcheck:
       test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
       interval: 10s
       timeout: 5s
       retries: 5
+
+  mongo-notification:
+    image: mongo:7.0
+    container_name: mongo-notification
+    volumes:
+      - mongo-notification-data:/data/db
+    networks: [onboarding-net]
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── Message Broker ───────────────────────────────────────────────────────
 
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
@@ -57,16 +89,16 @@ services:
       timeout: 10s
       retries: 5
 
-  # ─── Mock LDAP (must start before provisioning-service) ───────────────────
+  # ─── Mini LDAP (must start before provisioning-service) ──────────────────
 
-  mock-ldap-service:
+  mini-ldap-service:
     build:
-      context: ./mock-ldap-service
-    image: ${DOCKER_HUB_USERNAME}/mock-ldap-service:1.0.0
-    container_name: mock-ldap-service
+      context: ./mini-ldap-service
+    image: ${DOCKER_HUB_USERNAME}/mini-ldap-service:1.0.0
+    container_name: mini-ldap-service
     environment:
       PORT: 3005
-      MOCK_LDAP_INITIAL_STATE: healthy
+      MINI_LDAP_INITIAL_STATE: healthy
     ports:
       - "3005:3005"
     networks: [onboarding-net]
@@ -76,7 +108,7 @@ services:
       timeout: 5s
       retries: 3
 
-  # ─── Microservices (start after their data stores are healthy) ─────────────
+  # ─── Microservices ────────────────────────────────────────────────────────
 
   profile-service:
     build:
@@ -86,7 +118,7 @@ services:
     env_file: .env
     environment:
       PORT:                     3001
-      DB_HOST:                  postgres
+      DB_HOST:                  postgres-profile
       DB_NAME:                  profile_db
       DB_USER:                  ${POSTGRES_USER}
       DB_PASSWORD:              ${POSTGRES_PASSWORD}
@@ -94,7 +126,7 @@ services:
       CHECKLIST_SERVICE_URL:    http://checklist-service:3002
       PROVISIONING_SERVICE_URL: http://provisioning-service:3003
     depends_on:
-      postgres:
+      postgres-profile:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
@@ -113,10 +145,10 @@ services:
     env_file: .env
     environment:
       PORT:         3002
-      MONGO_URI:    mongodb://mongo:27017/checklist_db
+      MONGO_URI:    mongodb://mongo-checklist:27017/checklist_db
       RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672
     depends_on:
-      mongo:
+      mongo-checklist:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
@@ -135,18 +167,18 @@ services:
     env_file: .env
     environment:
       PORT:          3003
-      DB_HOST:       postgres
+      DB_HOST:       postgres-provision
       DB_NAME:       provision_db
       DB_USER:       ${POSTGRES_USER}
       DB_PASSWORD:   ${POSTGRES_PASSWORD}
       RABBITMQ_URL:  amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672
-      MOCK_LDAP_URL: http://mock-ldap-service:3005
+      MINI_LDAP_URL: http://mini-ldap-service:3005
     depends_on:
-      postgres:
+      postgres-provision:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
-      mock-ldap-service:
+      mini-ldap-service:
         condition: service_healthy
     networks: [onboarding-net]
     healthcheck:
@@ -162,11 +194,15 @@ services:
     container_name: notification-service
     env_file: .env
     environment:
-      PORT:         3004
-      MONGO_URI:    mongodb://mongo:27017/notification_db
-      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+      PORT:               3004
+      MONGO_URI:          mongodb://mongo-notification:27017/notification_db
+      RABBITMQ_URL:       amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+      GMAIL_USER:         ${GMAIL_USER}
+      GMAIL_APP_PASSWORD: ${GMAIL_APP_PASSWORD}
+      HR_EMAIL:           ${HR_EMAIL}
+      IT_EMAIL:           ${IT_EMAIL}
     depends_on:
-      mongo:
+      mongo-notification:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
@@ -176,6 +212,19 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
+
+  # ─── Frontend ─────────────────────────────────────────────────────────────
+
+  frontend:
+    build:
+      context: ./frontend
+    image: ${DOCKER_HUB_USERNAME}/frontend:1.0.0
+    container_name: frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - api-gateway
+    networks: [onboarding-net]
 
   # ─── API Gateway ──────────────────────────────────────────────────────────
 

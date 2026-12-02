@@ -1,11 +1,12 @@
-FROM node:20-alpine
-# node:20-alpine chosen: opossum and pg are pure JS/pre-built binaries.
-# Alpine avoids bundling glibc and build tools, shaving ~700MB off the image.
+FROM maven:3.9-eclipse-temurin-17-alpine AS build
 WORKDIR /app
-COPY package*.json ./
-RUN npm install --production
-COPY src/ ./src/
+COPY pom.xml .
+RUN mvn dependency:go-offline -q
+COPY src ./src
+RUN mvn package -DskipTests -q
+
+FROM eclipse-temurin:17-jre-alpine
+WORKDIR /app
+COPY --from=build /app/target/*.jar app.jar
 EXPOSE 3003
-HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
-  CMD wget -qO- http://localhost:3003/health || exit 1
-CMD ["node", "src/index.js"]
+ENTRYPOINT ["java","-jar","app.jar"]

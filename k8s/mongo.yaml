@@ -1,7 +1,8 @@
+# ─── mongo-checklist (owned by Checklist Service) ─────────────────────────
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: mongo
+  name: mongo-checklist
   namespace: onboarding
 spec:
   replicas: 1
@@ -9,19 +10,19 @@ spec:
     type: Recreate
   selector:
     matchLabels:
-      app: mongo
+      app: mongo-checklist
   template:
     metadata:
       labels:
-        app: mongo
+        app: mongo-checklist
     spec:
       containers:
-        - name: mongo
+        - name: mongo-checklist
           image: mongo:7.0
           ports:
             - containerPort: 27017
           volumeMounts:
-            - name: mongo-storage
+            - name: storage
               mountPath: /data/db
           livenessProbe:
             exec:
@@ -41,18 +42,18 @@ spec:
             requests: { cpu: "100m", memory: "256Mi" }
             limits:   { cpu: "500m", memory: "512Mi" }
       volumes:
-        - name: mongo-storage
+        - name: storage
           persistentVolumeClaim:
-            claimName: mongo-pvc
+            claimName: mongo-checklist-pvc
 ---
 apiVersion: v1
 kind: Service
 metadata:
-  name: mongo
+  name: mongo-checklist
   namespace: onboarding
 spec:
   selector:
-    app: mongo
+    app: mongo-checklist
   ports:
     - port: 27017
       targetPort: 27017
@@ -60,7 +61,78 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: mongo-pvc
+  name: mongo-checklist-pvc
+  namespace: onboarding
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+# ─── mongo-notification (owned by Notification Service) ───────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mongo-notification
+  namespace: onboarding
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: mongo-notification
+  template:
+    metadata:
+      labels:
+        app: mongo-notification
+    spec:
+      containers:
+        - name: mongo-notification
+          image: mongo:7.0
+          ports:
+            - containerPort: 27017
+          volumeMounts:
+            - name: storage
+              mountPath: /data/db
+          livenessProbe:
+            exec:
+              command: ["mongosh", "--eval", "db.adminCommand('ping')"]
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 5
+          readinessProbe:
+            exec:
+              command: ["mongosh", "--eval", "db.adminCommand('ping')"]
+            initialDelaySeconds: 20
+            periodSeconds: 5
+            timeoutSeconds: 10
+            failureThreshold: 5
+          resources:
+            requests: { cpu: "100m", memory: "256Mi" }
+            limits:   { cpu: "500m", memory: "512Mi" }
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: mongo-notification-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo-notification
+  namespace: onboarding
+spec:
+  selector:
+    app: mongo-notification
+  ports:
+    - port: 27017
+      targetPort: 27017
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mongo-notification-pvc
   namespace: onboarding
 spec:
   accessModes: [ReadWriteOnce]

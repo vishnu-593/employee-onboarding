@@ -1,0 +1,5 @@
+server:
+  port: ${PORT:3005}
+mini:
+  ldap:
+    initial-state: ${MINI_LDAP_INITIAL_STATE:healthy}

@@ -1,20 +1,21 @@
+# ─── postgres-profile (owned by Profile Service) ──────────────────────────
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: postgres
+  name: postgres-profile
   namespace: onboarding
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: postgres
+      app: postgres-profile
   template:
     metadata:
       labels:
-        app: postgres
+        app: postgres-profile
     spec:
       containers:
-        - name: postgres
+        - name: postgres-profile
           image: postgres:16-alpine
           ports:
             - containerPort: 5432
@@ -25,13 +26,11 @@ spec:
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef: { name: onboarding-secrets, key: POSTGRES_PASSWORD }
-          envFrom:
-            - configMapRef: { name: onboarding-config }
+            - name: POSTGRES_DB
+              value: profile_db
           volumeMounts:
-            - name: postgres-storage
+            - name: storage
               mountPath: /var/lib/postgresql/data
-            - name: init-script
-              mountPath: /docker-entrypoint-initdb.d
           livenessProbe:
             exec:
               command: ["pg_isready", "-U", "postgres"]
@@ -46,21 +45,18 @@ spec:
             requests: { cpu: "100m", memory: "128Mi" }
             limits:   { cpu: "500m", memory: "512Mi" }
       volumes:
-        - name: postgres-storage
+        - name: storage
           persistentVolumeClaim:
-            claimName: postgres-pvc
-        - name: init-script
-          configMap:
-            name: postgres-init-script
+            claimName: postgres-profile-pvc
 ---
 apiVersion: v1
 kind: Service
 metadata:
-  name: postgres
+  name: postgres-profile
   namespace: onboarding
 spec:
   selector:
-    app: postgres
+    app: postgres-profile
   ports:
     - port: 5432
       targetPort: 5432
@@ -68,7 +64,7 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: postgres-pvc
+  name: postgres-profile-pvc
   namespace: onboarding
 spec:
   accessModes: [ReadWriteOnce]
@@ -76,16 +72,76 @@ spec:
     requests:
       storage: 1Gi
 ---
-apiVersion: v1
-kind: ConfigMap
+# ─── postgres-provision (owned by Provisioning Service) ───────────────────
+apiVersion: apps/v1
+kind: Deployment
 metadata:
-  name: postgres-init-script
+  name: postgres-provision
   namespace: onboarding
-data:
-  init.sh: |
-    #!/bin/bash
-    set -e
-    psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" <<-EOSQL
-        CREATE DATABASE profile_db;
-        CREATE DATABASE provision_db;
-    EOSQL
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres-provision
+  template:
+    metadata:
+      labels:
+        app: postgres-provision
+    spec:
+      containers:
+        - name: postgres-provision
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef: { name: onboarding-secrets, key: POSTGRES_USER }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: onboarding-secrets, key: POSTGRES_PASSWORD }
+            - name: POSTGRES_DB
+              value: provision_db
+          volumeMounts:
+            - name: storage
+              mountPath: /var/lib/postgresql/data
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres"]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests: { cpu: "100m", memory: "128Mi" }
+            limits:   { cpu: "500m", memory: "512Mi" }
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: postgres-provision-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-provision
+  namespace: onboarding
+spec:
+  selector:
+    app: postgres-provision
+  ports:
+    - port: 5432
+      targetPort: 5432
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-provision-pvc
+  namespace: onboarding
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi

@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mini-ldap-service
+  namespace: onboarding
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mini-ldap-service
+  template:
+    metadata:
+      labels:
+        app: mini-ldap-service
+    spec:
+      containers:
+        - name: mini-ldap-service
+          image: meghana0667/mini-ldap-service:1.0.0
+          ports:
+            - containerPort: 3005
+          env:
+            - name: PORT
+              value: "3005"
+            - name: MINI_LDAP_INITIAL_STATE
+              valueFrom:
+                configMapKeyRef: { name: onboarding-config, key: MINI_LDAP_INITIAL_STATE }
+          livenessProbe:
+            httpGet: { path: /health, port: 3005 }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /health, port: 3005 }
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests: { cpu: "25m",  memory: "32Mi" }
+            limits:   { cpu: "100m", memory: "128Mi" }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mini-ldap-service
+  namespace: onboarding
+spec:
+  selector:
+    app: mini-ldap-service
+  ports:
+    - port: 3005
+      targetPort: 3005

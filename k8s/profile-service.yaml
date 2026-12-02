@@ -23,7 +23,7 @@ spec:
               value: "3001"
             - name: DB_HOST
               valueFrom:
-                configMapKeyRef: { name: onboarding-config, key: DB_HOST }
+                configMapKeyRef: { name: onboarding-config, key: PROFILE_DB_HOST }
             - name: DB_NAME
               value: profile_db
             - name: DB_USER

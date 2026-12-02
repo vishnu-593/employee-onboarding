@@ -16,7 +16,7 @@ spec:
       initContainers:
         - name: wait-for-mongo
           image: busybox:1.35
-          command: ['sh', '-c', 'until nc -z mongo 27017; do echo waiting for mongo; sleep 2; done']
+          command: ['sh', '-c', 'until nc -z mongo-checklist 27017; do echo waiting for mongo-checklist; sleep 2; done']
         - name: wait-for-rabbitmq
           image: busybox:1.35
           command: ['sh', '-c', 'until nc -z rabbitmq 5672; do echo waiting for rabbitmq; sleep 2; done']
@@ -29,7 +29,8 @@ spec:
             - name: PORT
               value: "3002"
             - name: MONGO_URI
-              value: "mongodb://mongo:27017/checklist_db"
+              valueFrom:
+                configMapKeyRef: { name: onboarding-config, key: CHECKLIST_MONGO_URI }
             - name: RABBITMQ_USER
               valueFrom:
                 secretKeyRef: { name: onboarding-secrets, key: RABBITMQ_USER }

@@ -22,7 +22,8 @@ spec:
             - name: PORT
               value: "3004"
             - name: MONGO_URI
-              value: "mongodb://mongo:27017/notification_db"
+              valueFrom:
+                configMapKeyRef: { name: onboarding-config, key: NOTIFICATION_MONGO_URI }
             - name: RABBITMQ_USER
               valueFrom:
                 secretKeyRef: { name: onboarding-secrets, key: RABBITMQ_USER }
@@ -31,6 +32,12 @@ spec:
                 secretKeyRef: { name: onboarding-secrets, key: RABBITMQ_PASSWORD }
             - name: RABBITMQ_URL
               value: "amqp://$(RABBITMQ_USER):$(RABBITMQ_PASSWORD)@rabbitmq:5672"
+            - name: GMAIL_USER
+              valueFrom:
+                secretKeyRef: { name: onboarding-secrets, key: GMAIL_USER }
+            - name: GMAIL_APP_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: onboarding-secrets, key: GMAIL_APP_PASSWORD }
           livenessProbe:
             httpGet: { path: /health, port: 3004 }
             initialDelaySeconds: 20

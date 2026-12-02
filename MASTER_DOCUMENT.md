@@ -208,7 +208,6 @@ PENDING ──► ACTIVE ──► COMPLETED ──► OFFBOARDED
 | PUT | `/employees/:id` | HR Admin | Update full profile (name, role, department, start date) |
 | PATCH | `/employees/:id/status` | HR Admin, Manager | Transition status |
 | PATCH | `/employees/:id/personal` | New Joiner | Update phone and emergency contact |
-| PATCH | `/employees/:id/buddy` | Manager | Assign a buddy to the new joiner |
 | POST | `/employees/:id/goals` | Manager | Add a 30/60/90 day goal |
 | DELETE | `/employees/:id` | HR Admin | Offboard employee |
 
@@ -1080,9 +1079,9 @@ curl -X POST http://localhost:3005/mock-ldap/admin/set-state \
 # Step 1: Watch all pods in real time (run this in a dedicated terminal)
 kubectl get pods -n onboarding -w
 
-# Step 2: Note the pod names, then delete one provisioning-service pod
-# In a second terminal:
-kubectl delete pod -n onboarding -l app=provisioning-service --wait=false
+# Step 2: Note the pod names from the output above, then delete just ONE pod by name
+# In a second terminal (replace the pod name with the actual name you see):
+kubectl delete pod provisioning-service-<pod-id> -n onboarding
 
 # Step 3: Observe in the first terminal:
 # NAME                                      READY   STATUS        RESTARTS
@@ -1198,9 +1197,8 @@ All requests go through the API Gateway on port 80 (Docker) or NodePort 30080 (K
 | 4 | PUT | `/api/employees/:id` | `{name, role, department, startDate, ...}` | 200 Employee |
 | 5 | PATCH | `/api/employees/:id/status` | `{status: "ACTIVE"}` | 200 Employee |
 | 6 | PATCH | `/api/employees/:id/personal` | `{phone, emergencyContact}` | 200 Employee |
-| 7 | PATCH | `/api/employees/:id/buddy` | `{buddyId: "<uuid>"}` | 200 Employee |
-| 8 | POST | `/api/employees/:id/goals` | `{day: 30, goal: "...", dueDate: "..."}` | 200 Employee |
-| 9 | DELETE | `/api/employees/:id` | — | 200 `{message, id}` |
+| 7 | POST | `/api/employees/:id/goals` | `{day: 30, goal: "...", dueDate: "..."}` | 200 Employee |
+| 8 | DELETE | `/api/employees/:id` | — | 200 `{message, id}` |
 
 ### Checklist Service — `/api/checklist`
 
