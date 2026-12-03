@@ -7,6 +7,7 @@ import CreateEmployee  from './pages/hr/CreateEmployee.jsx';
 import EmployeeProfile from './pages/hr/EmployeeProfile.jsx';
 import OverdueTasks    from './pages/hr/OverdueTasks.jsx';
 import Progress        from './pages/hr/Progress.jsx';
+import HRNotifications from './pages/hr/HRNotifications.jsx';
 
 // Manager
 import TeamProgress    from './pages/manager/TeamProgress.jsx';
@@ -22,6 +23,7 @@ import MyNotifications   from './pages/joiner/MyNotifications.jsx';
 import MyTasks               from './pages/it/MyTasks.jsx';
 import ProvisioningDashboard from './pages/it/ProvisioningDashboard.jsx';
 import CircuitBreakerStatus  from './pages/it/CircuitBreakerStatus.jsx';
+import ITNotifications       from './pages/it/ITNotifications.jsx';
 
 export default function App() {
   return (
@@ -35,6 +37,7 @@ export default function App() {
         <Route path="/hr/employees/:id"        element={<EmployeeProfile />} />
         <Route path="/hr/overdue"              element={<OverdueTasks />} />
         <Route path="/hr/progress"             element={<Progress />} />
+        <Route path="/hr/notifications"        element={<HRNotifications />} />
 
         {/* Manager */}
         <Route path="/manager"                 element={<TeamProgress />} />
@@ -49,6 +52,7 @@ export default function App() {
         {/* IT Admin */}
         <Route path="/it/tasks"                element={<MyTasks />} />
         <Route path="/it/provisioning"         element={<ProvisioningDashboard />} />
+        <Route path="/it/notifications"        element={<ITNotifications />} />
         <Route path="/it/circuit-breaker"      element={<CircuitBreakerStatus />} />
 
         <Route path="*" element={<Navigate to="/" replace />} />

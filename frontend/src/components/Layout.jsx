@@ -7,6 +7,7 @@ const NAV = {
     { to: '/hr/employees/new', label: 'Add Employee' },
     { to: '/hr/overdue',       label: 'Overdue Tasks' },
     { to: '/hr/progress',      label: 'Progress' },
+    { to: '/hr/notifications', label: 'Notifications' },
   ],
   manager: [
     { to: '/manager', label: 'Team Progress' },
@@ -15,6 +16,7 @@ const NAV = {
   it: [
     { to: '/it/tasks',           label: 'My Tasks' },
     { to: '/it/provisioning',    label: 'Provisioning' },
+    { to: '/it/notifications',   label: 'Notifications' },
     { to: '/it/circuit-breaker', label: 'Circuit Breaker' },
   ],
 };
