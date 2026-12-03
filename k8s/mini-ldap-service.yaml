@@ -10,12 +10,14 @@ spec:
       app: mini-ldap-service
   template:
     metadata:
+      annotations:
+        oneagent.dynatrace.com/inject: "false"
       labels:
         app: mini-ldap-service
     spec:
       containers:
         - name: mini-ldap-service
-          image: meghana0667/mini-ldap-service:1.0.0
+          image: kallemvamshi1103/mini-ldap-service:1.0.0
           ports:
             - containerPort: 3005
           env:
@@ -26,12 +28,14 @@ spec:
                 configMapKeyRef: { name: onboarding-config, key: MINI_LDAP_INITIAL_STATE }
           livenessProbe:
             httpGet: { path: /health, port: 3005 }
-            initialDelaySeconds: 10
-            periodSeconds: 10
+            initialDelaySeconds: 100
+            periodSeconds: 15
+            failureThreshold: 5
           readinessProbe:
             httpGet: { path: /health, port: 3005 }
-            initialDelaySeconds: 5
-            periodSeconds: 5
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            failureThreshold: 5
           resources:
             requests: { cpu: "25m",  memory: "32Mi" }
             limits:   { cpu: "100m", memory: "128Mi" }

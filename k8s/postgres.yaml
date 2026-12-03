@@ -11,6 +11,8 @@ spec:
       app: postgres-profile
   template:
     metadata:
+      annotations:
+        oneagent.dynatrace.com/inject: "false"
       labels:
         app: postgres-profile
     spec:
@@ -31,6 +33,7 @@ spec:
           volumeMounts:
             - name: storage
               mountPath: /var/lib/postgresql/data
+              subPath: data
           livenessProbe:
             exec:
               command: ["pg_isready", "-U", "postgres"]
@@ -85,6 +88,8 @@ spec:
       app: postgres-provision
   template:
     metadata:
+      annotations:
+        oneagent.dynatrace.com/inject: "false"
       labels:
         app: postgres-provision
     spec:
@@ -105,6 +110,7 @@ spec:
           volumeMounts:
             - name: storage
               mountPath: /var/lib/postgresql/data
+              subPath: data
           livenessProbe:
             exec:
               command: ["pg_isready", "-U", "postgres"]

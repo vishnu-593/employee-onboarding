@@ -10,12 +10,14 @@ spec:
       app: provisioning-service
   template:
     metadata:
+      annotations:
+        oneagent.dynatrace.com/inject: "false"
       labels:
         app: provisioning-service
     spec:
       containers:
         - name: provisioning-service
-          image: meghana0667/provisioning-service:1.0.0
+          image: kallemvamshi1103/provisioning-service:1.0.0
           ports:
             - containerPort: 3003
           env:
@@ -45,11 +47,11 @@ spec:
                 configMapKeyRef: { name: onboarding-config, key: MINI_LDAP_URL }
           livenessProbe:
             httpGet: { path: /health, port: 3003 }
-            initialDelaySeconds: 20
+            initialDelaySeconds: 120
             periodSeconds: 10
           readinessProbe:
             httpGet: { path: /health, port: 3003 }
-            initialDelaySeconds: 10
+            initialDelaySeconds: 75
             periodSeconds: 5
           resources:
             requests: { cpu: "50m",  memory: "64Mi" }

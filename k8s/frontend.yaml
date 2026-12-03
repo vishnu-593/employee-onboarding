@@ -10,12 +10,14 @@ spec:
       app: frontend
   template:
     metadata:
+      annotations:
+        oneagent.dynatrace.com/inject: "false"
       labels:
         app: frontend
     spec:
       containers:
         - name: frontend
-          image: meghana0667/frontend:1.0.0
+          image: kallemvamshi1103/frontend:1.0.0
           ports:
             - containerPort: 80
           livenessProbe:

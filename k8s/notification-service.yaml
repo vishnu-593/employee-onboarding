@@ -10,12 +10,14 @@ spec:
       app: notification-service
   template:
     metadata:
+      annotations:
+        oneagent.dynatrace.com/inject: "false"
       labels:
         app: notification-service
     spec:
       containers:
         - name: notification-service
-          image: meghana0667/notification-service:1.0.0
+          image: kallemvamshi1103/notification-service:1.0.0
           ports:
             - containerPort: 3004
           env:
@@ -38,13 +40,19 @@ spec:
             - name: GMAIL_APP_PASSWORD
               valueFrom:
                 secretKeyRef: { name: onboarding-secrets, key: GMAIL_APP_PASSWORD }
+            - name: HR_EMAIL
+              valueFrom:
+                secretKeyRef: { name: onboarding-secrets, key: HR_EMAIL }
+            - name: IT_EMAIL
+              valueFrom:
+                secretKeyRef: { name: onboarding-secrets, key: IT_EMAIL }
           livenessProbe:
             httpGet: { path: /health, port: 3004 }
-            initialDelaySeconds: 20
+            initialDelaySeconds: 120
             periodSeconds: 10
           readinessProbe:
             httpGet: { path: /health, port: 3004 }
-            initialDelaySeconds: 10
+            initialDelaySeconds: 75
             periodSeconds: 5
           resources:
             requests: { cpu: "50m",  memory: "64Mi" }

@@ -12,6 +12,8 @@ spec:
       app: rabbitmq
   template:
     metadata:
+      annotations:
+        oneagent.dynatrace.com/inject: "false"
       labels:
         app: rabbitmq
     spec:

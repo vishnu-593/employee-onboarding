@@ -10,6 +10,8 @@ spec:
       app: checklist-service
   template:
     metadata:
+      annotations:
+        oneagent.dynatrace.com/inject: "false"
       labels:
         app: checklist-service
     spec:
@@ -22,7 +24,7 @@ spec:
           command: ['sh', '-c', 'until nc -z rabbitmq 5672; do echo waiting for rabbitmq; sleep 2; done']
       containers:
         - name: checklist-service
-          image: meghana0667/checklist-service:1.0.0
+          image: kallemvamshi1103/checklist-service:1.0.0
           ports:
             - containerPort: 3002
           env:
@@ -41,11 +43,11 @@ spec:
               value: "amqp://$(RABBITMQ_USER):$(RABBITMQ_PASSWORD)@rabbitmq:5672"
           livenessProbe:
             httpGet: { path: /health, port: 3002 }
-            initialDelaySeconds: 20
+            initialDelaySeconds: 120
             periodSeconds: 10
           readinessProbe:
             httpGet: { path: /health, port: 3002 }
-            initialDelaySeconds: 10
+            initialDelaySeconds: 75
             periodSeconds: 5
           resources:
             requests: { cpu: "50m",  memory: "64Mi" }

@@ -10,12 +10,14 @@ spec:
       app: api-gateway
   template:
     metadata:
+      annotations:
+        oneagent.dynatrace.com/inject: "false"
       labels:
         app: api-gateway
     spec:
       containers:
         - name: api-gateway
-          image: meghana0667/api-gateway:1.0.0
+          image: kallemvamshi1103/api-gateway:1.0.0
           ports:
             - containerPort: 80
           livenessProbe:
