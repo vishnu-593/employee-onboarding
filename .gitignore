@@ -16,3 +16,9 @@ npm-debug.log*
 # IDE
 .vscode/
 .idea/
+
+# Maven build output
+**/target/
+
+# Frontend build output
+frontend/dist/
