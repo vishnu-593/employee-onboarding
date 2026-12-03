@@ -57,7 +57,8 @@ public class EmployeeService {
             Map<String, Object> clBody = Map.of(
                     "employeeId", employee.getId().toString(),
                     "department", employee.getDepartment(),
-                    "role", employee.getRole()
+                    "role", employee.getRole(),
+                    "startDate", employee.getStartDate() != null ? employee.getStartDate().toString() : ""
             );
             restTemplate.postForObject(checklistUrl + "/checklist/generate", clBody, Map.class);
         } catch (Exception e) {
