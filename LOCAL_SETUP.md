@@ -100,7 +100,7 @@ mvn spring-boot:run
 cd notification-service
 export MONGO_URI=mongodb://localhost:27018/notification_db
 export GMAIL_USER=vamshiappconfigure@gmail.com
-export "GMAIL_APP_PASSWORD=your-16-char-app-password"
+export "GMAIL_APP_PASSWORD=Inqc eqds wefj dhcb"
 export HR_EMAIL=kallemvamshikrishna28@gmail.com
 export IT_EMAIL=21r01a0593@cmritonline.ac.in
 mvn spring-boot:run
