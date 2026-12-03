@@ -1,17 +1,24 @@
 import { useEffect, useState } from 'react';
 import Layout from '../../components/Layout.jsx';
-import { getITTasks, completeTask } from '../../api.js';
+import { getITTasks, completeTask, getEmployees } from '../../api.js';
 
 export default function MyTasks() {
   const [tasks, setTasks]       = useState([]);
+  const [nameMap, setNameMap]   = useState({});
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState('');
 
   const load = () => {
     setLoading(true);
-    getITTasks({ owner: 'IT', status: 'PENDING' })
-      .then(r => setTasks(r.data?.tasks || r.data || []))
-      .catch(() => setError('Failed to load tasks'))
+    Promise.all([
+      getITTasks({ owner: 'IT', status: 'PENDING' }),
+      getEmployees({}).catch(() => ({ data: [] })),
+    ]).then(([t, e]) => {
+      setTasks(t.data?.tasks || t.data || []);
+      const map = {};
+      (Array.isArray(e.data) ? e.data : []).forEach(emp => { map[emp.id] = emp.name; });
+      setNameMap(map);
+    }).catch(() => setError('Failed to load tasks'))
       .finally(() => setLoading(false));
   };
 
@@ -47,7 +54,7 @@ export default function MyTasks() {
                     const tid = t._id || t.id;
                     return (
                       <tr key={tid}>
-                        <td>{t.employeeId || '—'}</td>
+                        <td>{nameMap[t.employeeId] || t.employeeId}</td>
                         <td>{t.title}</td>
                         <td>{t.dueDate ? new Date(t.dueDate).toLocaleDateString() : '—'}</td>
                         <td><span className="badge badge-yellow">{t.status}</span></td>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Layout from '../../components/Layout.jsx';
-import { getEmployee, updateEmployee, updateStatus, getChecklist, getProvisioning, getNotifications } from '../../api.js';
+import { getEmployee, getEmployees, updateEmployee, getChecklist, getProvisioning } from '../../api.js';
 
 const statusBadge = s => {
   const map = { ACTIVE: 'badge-green', INACTIVE: 'badge-grey', OFFBOARDED: 'badge-red', PENDING: 'badge-yellow' };
@@ -11,32 +11,41 @@ const statusBadge = s => {
 export default function EmployeeProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [emp, setEmp]           = useState(null);
+  const [emp, setEmp]             = useState(null);
+  const [managers, setManagers]   = useState([]);
   const [checklist, setChecklist] = useState([]);
   const [provisions, setProvisions] = useState([]);
-  const [loading, setLoading]   = useState(true);
-  const [editing, setEditing]   = useState(false);
-  const [form, setForm]         = useState({});
-  const [error, setError]       = useState('');
+  const [loading, setLoading]     = useState(true);
+  const [editing, setEditing]     = useState(false);
+  const [form, setForm]           = useState({});
+  const [error, setError]         = useState('');
 
   useEffect(() => {
     Promise.all([
       getEmployee(id),
       getChecklist(id).catch(() => ({ data: [] })),
       getProvisioning(id).catch(() => ({ data: [] })),
-    ]).then(([e, c, p]) => {
+      getEmployees({ role: 'MANAGER' }).catch(() => ({ data: [] })),
+    ]).then(([e, c, p, m]) => {
       setEmp(e.data);
-      setForm({ name: e.data.name, email: e.data.email, role: e.data.role, department: e.data.department });
+      setForm({
+        name:       e.data.name,
+        email:      e.data.email,
+        role:       e.data.role,
+        department: e.data.department,
+        managerId:  e.data.managerId || '',
+      });
       setChecklist(c.data?.tasks || c.data || []);
       setProvisions(Array.isArray(p.data) ? p.data : [p.data]);
+      setManagers(Array.isArray(m.data) ? m.data : []);
     }).catch(() => setError('Failed to load')).finally(() => setLoading(false));
   }, [id]);
 
   const saveEdit = async e => {
     e.preventDefault();
     try {
-      await updateEmployee(id, form);
-      setEmp(prev => ({ ...prev, ...form }));
+      const res = await updateEmployee(id, { ...form, managerId: form.managerId || null });
+      setEmp(res.data);
       setEditing(false);
     } catch {
       alert('Update failed');
@@ -46,8 +55,10 @@ export default function EmployeeProfile() {
   if (loading) return <Layout role="hr" title="Employee Profile"><div className="spinner">Loading…</div></Layout>;
   if (!emp)    return <Layout role="hr" title="Employee Profile"><div className="alert alert-error">{error}</div></Layout>;
 
-  const done  = checklist.filter(t => t.status === 'DONE').length;
+  const done  = checklist.filter(t => t.status === 'COMPLETED').length;
   const total = checklist.length;
+
+  const managerName = managers.find(m => m.id === emp.managerId)?.name;
 
   return (
     <Layout role="hr" title={emp.name}>
@@ -61,18 +72,52 @@ export default function EmployeeProfile() {
           {editing ? (
             <form onSubmit={saveEdit}>
               <div className="form-grid">
-                {['name','email','role','department'].map(k => (
-                  <div className="form-group" key={k}>
-                    <label>{k.charAt(0).toUpperCase() + k.slice(1)}</label>
-                    <input value={form[k]} onChange={e => setForm(f => ({ ...f, [k]: e.target.value }))} />
-                  </div>
-                ))}
+                <div className="form-group">
+                  <label>Name</label>
+                  <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
+                </div>
+                <div className="form-group">
+                  <label>Email</label>
+                  <input value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
+                </div>
+                <div className="form-group">
+                  <label>Role</label>
+                  <select value={form.role} onChange={e => setForm(f => ({ ...f, role: e.target.value }))}>
+                    <option>ENGINEER</option>
+                    <option>MANAGER</option>
+                    <option>ANALYST</option>
+                    <option>DESIGNER</option>
+                    <option>HR</option>
+                    <option>IT_ADMIN</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Department</label>
+                  <input value={form.department} onChange={e => setForm(f => ({ ...f, department: e.target.value }))} />
+                </div>
+                <div className="form-group">
+                  <label>Manager</label>
+                  <select value={form.managerId} onChange={e => setForm(f => ({ ...f, managerId: e.target.value }))}>
+                    <option value="">No manager</option>
+                    {managers.filter(m => m.id !== id).map(m => (
+                      <option key={m.id} value={m.id}>{m.name}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
               <button type="submit" className="btn btn-primary" style={{ marginTop: 16 }}>Save</button>
             </form>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, fontSize: 14 }}>
-              {[['ID', emp.id], ['Email', emp.email], ['Role', emp.role], ['Dept', emp.department], ['Start', emp.startDate], ['Status', statusBadge(emp.status)]].map(([l, v]) => (
+              {[
+                ['ID',      emp.id],
+                ['Email',   emp.email],
+                ['Role',    emp.role],
+                ['Dept',    emp.department],
+                ['Start',   emp.startDate],
+                ['Manager', managerName || (emp.managerId ? emp.managerId : '—')],
+                ['Status',  statusBadge(emp.status)],
+              ].map(([l, v]) => (
                 <div key={l}><div style={{ color: '#94a3b8', fontSize: 11, marginBottom: 2 }}>{l}</div><div>{v}</div></div>
               ))}
             </div>
@@ -103,7 +148,11 @@ export default function EmployeeProfile() {
                 {(provisions[0]?.provisions || []).map(p => (
                   <tr key={p.tool}>
                     <td>{p.tool}</td>
-                    <td><span className={`badge ${p.status === 'DONE' ? 'badge-green' : p.status === 'FAILED' ? 'badge-red' : 'badge-yellow'}`}>{p.status}</span></td>
+                    <td>
+                      <span className={`badge ${p.status === 'PROVISIONED' ? 'badge-green' : p.status === 'FAILED' ? 'badge-red' : p.status === 'QUEUED_FOR_MANUAL' ? 'badge-red' : 'badge-yellow'}`}>
+                        {p.status}
+                      </span>
+                    </td>
                   </tr>
                 ))}
               </tbody>

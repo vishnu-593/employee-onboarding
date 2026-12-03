@@ -28,7 +28,8 @@ export default function EmployeeDetail() {
     setSaving(true);
     setMsg('');
     try {
-      await addGoal(id, goal);
+      const res = await addGoal(id, goal);
+      setEmp(res.data);
       setMsg('Goal added successfully');
       setGoal({ title: '', description: '', targetDate: '' });
     } catch {
@@ -40,7 +41,7 @@ export default function EmployeeDetail() {
 
   if (loading) return <Layout role="manager" title="Employee Detail"><div className="spinner">Loading…</div></Layout>;
 
-  const done  = checklist.filter(t => t.status === 'DONE').length;
+  const done  = checklist.filter(t => t.status === 'COMPLETED').length;
   const total = checklist.length;
   const pct   = total ? Math.round((done / total) * 100) : 0;
 
@@ -86,6 +87,32 @@ export default function EmployeeDetail() {
             </table>
           </div>
         )}
+      </div>
+
+      <div className="card">
+        <h3>Goals</h3>
+        {(() => {
+          let goals = [];
+          try { goals = JSON.parse(emp?.goals || '[]'); } catch {}
+          return goals.length === 0 ? (
+            <div className="empty-state"><p>No goals set yet</p></div>
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Goal</th><th>Description</th><th>Target Date</th></tr></thead>
+                <tbody>
+                  {goals.map((g, i) => (
+                    <tr key={i}>
+                      <td>{g.title}</td>
+                      <td>{g.description || '—'}</td>
+                      <td>{g.targetDate || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        })()}
       </div>
 
       <div className="card">

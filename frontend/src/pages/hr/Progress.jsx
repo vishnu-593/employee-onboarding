@@ -1,15 +1,22 @@
 import { useEffect, useState } from 'react';
 import Layout from '../../components/Layout.jsx';
-import { getProgress } from '../../api.js';
+import { getProgress, getEmployees } from '../../api.js';
 
 export default function Progress() {
-  const [data, setData]       = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError]     = useState('');
+  const [data, setData]         = useState([]);
+  const [nameMap, setNameMap]   = useState({});
+  const [loading, setLoading]   = useState(true);
+  const [error, setError]       = useState('');
 
   useEffect(() => {
-    getProgress('HR')
-      .then(r => setData(Array.isArray(r.data) ? r.data : []))
+    Promise.all([getProgress('HR'), getEmployees({})])
+      .then(([progressRes, empRes]) => {
+        const employees = Array.isArray(empRes.data) ? empRes.data : [];
+        const map = {};
+        employees.forEach(e => { map[e.id] = e.name; });
+        setNameMap(map);
+        setData(Array.isArray(progressRes.data) ? progressRes.data : []);
+      })
       .catch(() => setError('Failed to load progress'))
       .finally(() => setLoading(false));
   }, []);
@@ -31,11 +38,12 @@ export default function Progress() {
                 </thead>
                 <tbody>
                   {data.map((row, i) => {
-                    const pct = row.total ? Math.round((row.done / row.total) * 100) : 0;
+                    const done = row.completed ?? row.done ?? 0;
+                    const pct  = row.total ? Math.round((done / row.total) * 100) : 0;
                     return (
                       <tr key={i}>
-                        <td>{row.employeeId || row.name || '—'}</td>
-                        <td>{row.done ?? '—'}</td>
+                        <td>{nameMap[row.employeeId] || row.employeeId}</td>
+                        <td>{done}</td>
                         <td>{row.total ?? '—'}</td>
                         <td style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                           <div className="progress-bar-wrap" style={{ minWidth: 120 }}>

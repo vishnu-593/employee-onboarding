@@ -35,8 +35,8 @@ public class OnboardingEventListener {
             log.info("[Consumer] Received event: {}", routingKey);
             dispatch(routingKey, data);
         } catch (Exception e) {
-            log.error("[Consumer] Failed to process event {}: {}", routingKey, e.getMessage());
-            throw new RuntimeException(e); // triggers nack
+            // Log and ack — rethrowing causes infinite nack loops that kill the consumer
+            log.error("[Consumer] Failed to process event {}: {}", routingKey, e.getMessage(), e);
         }
     }
 

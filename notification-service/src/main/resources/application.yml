@@ -4,7 +4,7 @@ server:
 spring:
   data:
     mongodb:
-      uri: ${MONGO_URI:mongodb://localhost:27017/notification_db}
+      uri: ${MONGO_URI:mongodb://localhost:27018/notification_db}
   rabbitmq:
     addresses: ${RABBITMQ_URL:amqp://admin:admin123@localhost:5672}
   mail:
@@ -18,6 +18,9 @@ spring:
           auth: true
           starttls:
             enable: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
 
 hr:
   email: ${HR_EMAIL:hr-admin@company.com}

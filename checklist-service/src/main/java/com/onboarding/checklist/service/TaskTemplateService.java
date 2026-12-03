@@ -19,7 +19,6 @@ public class TaskTemplateService {
         tasks.add(task(employeeId, "Complete Security Training", "joiner",   "Compliance", startDate.plusDays(3)));
         tasks.add(task(employeeId, "Collect ID card",            "joiner",   "Admin",      startDate.plusDays(1)));
         tasks.add(task(employeeId, "Setup laptop",               "IT",       "IT",         startDate.plusDays(1)));
-        tasks.add(task(employeeId, "Assign buddy",               "manager",  "Manager",    startDate.plusDays(1)));
         tasks.add(task(employeeId, "Set 30/60/90 day goals",     "manager",  "Manager",    startDate.plusDays(7)));
 
         if (department == null) return tasks;
@@ -30,7 +29,6 @@ public class TaskTemplateService {
                 tasks.add(task(employeeId, "Provision SAP BTP access",           "IT",     "IT",      startDate.plusDays(2)));
                 tasks.add(task(employeeId, "Provision Jira access",              "IT",     "IT",      startDate.plusDays(1)));
                 tasks.add(task(employeeId, "Provision VPN access",               "IT",     "IT",      startDate.plusDays(1)));
-                tasks.add(task(employeeId, "Codebase walkthrough with buddy",    "joiner", "Onboard", startDate.plusDays(5)));
             }
             case "HR" -> {
                 tasks.add(task(employeeId, "SuccessFactors training", "joiner", "Training", startDate.plusDays(5)));

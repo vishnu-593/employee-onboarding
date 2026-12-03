@@ -1,4 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom';
+import { getCurrentUser, clearCurrentUser } from '../currentUser.js';
 
 const NAV = {
   hr: [
@@ -8,7 +9,7 @@ const NAV = {
     { to: '/hr/progress',      label: 'Progress' },
   ],
   manager: [
-    { to: '/manager',          label: 'Team Progress' },
+    { to: '/manager', label: 'Team Progress' },
   ],
   joiner: [],
   it: [
@@ -28,6 +29,12 @@ const ROLE_LABELS = {
 export default function Layout({ role, title, children }) {
   const navigate = useNavigate();
   const links = NAV[role] || [];
+  const user = getCurrentUser();
+
+  const switchRole = () => {
+    clearCurrentUser();
+    navigate('/');
+  };
 
   return (
     <div className="app-shell">
@@ -35,6 +42,11 @@ export default function Layout({ role, title, children }) {
         <div className="sidebar-header">
           <h2>Onboarding</h2>
           <p>{ROLE_LABELS[role]}</p>
+          {user?.name && user.name !== 'Guest' && (
+            <p style={{ fontSize: '12px', color: '#94a3b8', marginTop: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {user.name}
+            </p>
+          )}
         </div>
         <nav>
           {links.map(l => (
@@ -44,7 +56,7 @@ export default function Layout({ role, title, children }) {
           ))}
         </nav>
         <div className="sidebar-footer">
-          <a onClick={() => navigate('/')} style={{ cursor: 'pointer' }}>← Switch Role</a>
+          <a onClick={switchRole} style={{ cursor: 'pointer' }}>← Switch Role</a>
         </div>
       </aside>
 

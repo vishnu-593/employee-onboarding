@@ -112,7 +112,13 @@ public class EmployeeService {
             if (body.containsKey("email"))      emp.setEmail((String) body.get("email"));
             if (body.containsKey("role"))       emp.setRole((String) body.get("role"));
             if (body.containsKey("department")) emp.setDepartment((String) body.get("department"));
-            if (body.containsKey("startDate"))  emp.setStartDate(java.time.LocalDate.parse((String) body.get("startDate")));
+            if (body.containsKey("startDate") && body.get("startDate") != null)
+                emp.setStartDate(java.time.LocalDate.parse((String) body.get("startDate")));
+            if (body.containsKey("managerId")) {
+                Object mid = body.get("managerId");
+                emp.setManagerId(mid != null && !mid.toString().isBlank()
+                        ? UUID.fromString(mid.toString()) : null);
+            }
             return repository.save(emp);
         });
     }

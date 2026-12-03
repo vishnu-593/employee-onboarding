@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Layout from '../../components/Layout.jsx';
 import { getEmployees, getProgress } from '../../api.js';
+import { getCurrentUser } from '../../currentUser.js';
 
 export default function TeamProgress() {
   const [employees, setEmployees] = useState([]);
@@ -9,13 +10,15 @@ export default function TeamProgress() {
   const [loading, setLoading]     = useState(true);
   const [error, setError]         = useState('');
   const navigate = useNavigate();
+  const currentUser = getCurrentUser();
 
   useEffect(() => {
+    const empParams = currentUser?.id ? { manager: currentUser.id } : {};
     Promise.all([
-      getEmployees(),
+      getEmployees(empParams),
       getProgress('manager').catch(() => ({ data: [] })),
     ]).then(([e, p]) => {
-      setEmployees(e.data);
+      setEmployees(Array.isArray(e.data) ? e.data : []);
       const pm = {};
       (Array.isArray(p.data) ? p.data : []).forEach(row => { pm[row.employeeId] = row; });
       setProgressMap(pm);
@@ -41,7 +44,8 @@ export default function TeamProgress() {
                 <tbody>
                   {employees.map(e => {
                     const p = progressMap[e.id];
-                    const pct = p && p.total ? Math.round((p.done / p.total) * 100) : null;
+                    const done = p ? (p.completed ?? p.done ?? 0) : 0;
+                    const pct = p && p.total ? Math.round((done / p.total) * 100) : null;
                     return (
                       <tr key={e.id}>
                         <td>{e.name}</td>

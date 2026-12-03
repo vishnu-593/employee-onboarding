@@ -3,7 +3,7 @@ import { useParams, useNavigate, NavLink } from 'react-router-dom';
 import { getNotifications } from '../../api.js';
 
 const channelBadge = ch => {
-  const map = { email: 'badge-blue', in_app: 'badge-grey', both: 'badge-green' };
+  const map = { email: 'badge-blue', in_app: 'badge-grey', 'in-app': 'badge-grey', both: 'badge-green' };
   return <span className={`badge ${map[ch] || 'badge-grey'}`}>{ch}</span>;
 };
 
@@ -15,7 +15,7 @@ export default function MyNotifications() {
   const [error, setError]     = useState('');
 
   useEffect(() => {
-    getNotifications(id)
+    getNotifications(id, { role: 'joiner' })
       .then(r => setNotifs(Array.isArray(r.data) ? r.data : []))
       .catch(() => setError('Failed to load notifications'))
       .finally(() => setLoading(false));
@@ -42,15 +42,19 @@ export default function MyNotifications() {
             <div className="card"><div className="empty-state"><p>No notifications yet</p></div></div>
           ) : (
             notifs.map((n, i) => (
-              <div key={i} className="card" style={{ padding: '16px 20px', marginBottom: 12 }}>
+              <div key={n.id || i} className="card" style={{ padding: '16px 20px', marginBottom: 12 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 }}>
-                  <div style={{ fontWeight: 600, fontSize: 14 }}>{n.type?.replace(/_/g, ' ')}</div>
+                  <div style={{ fontWeight: 600, fontSize: 14 }}>
+                    {n.subject || n.event?.replace(/_/g, ' ') || '—'}
+                  </div>
                   <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                     {channelBadge(n.channel)}
-                    <span style={{ fontSize: 11, color: '#94a3b8' }}>{n.sentAt ? new Date(n.sentAt).toLocaleString() : '—'}</span>
+                    <span style={{ fontSize: 11, color: '#94a3b8' }}>
+                      {n.createdAt ? new Date(n.createdAt).toLocaleString() : '—'}
+                    </span>
                   </div>
                 </div>
-                <div style={{ fontSize: 13, color: '#475569' }}>{n.message || n.body}</div>
+                <div style={{ fontSize: 13, color: '#475569' }}>{n.message}</div>
               </div>
             ))
           )}

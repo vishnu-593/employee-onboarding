@@ -1,15 +1,22 @@
 import { useEffect, useState } from 'react';
 import Layout from '../../components/Layout.jsx';
-import { getOverdueTasks } from '../../api.js';
+import { getOverdueTasks, getEmployees } from '../../api.js';
 
 export default function OverdueTasks() {
-  const [tasks, setTasks]   = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError]   = useState('');
+  const [tasks, setTasks]       = useState([]);
+  const [nameMap, setNameMap]   = useState({});
+  const [loading, setLoading]   = useState(true);
+  const [error, setError]       = useState('');
 
   useEffect(() => {
-    getOverdueTasks()
-      .then(r => setTasks(r.data))
+    Promise.all([getOverdueTasks(), getEmployees({})])
+      .then(([taskRes, empRes]) => {
+        const employees = Array.isArray(empRes.data) ? empRes.data : [];
+        const map = {};
+        employees.forEach(e => { map[e.id] = e.name; });
+        setNameMap(map);
+        setTasks(taskRes.data || []);
+      })
       .catch(() => setError('Failed to load overdue tasks'))
       .finally(() => setLoading(false));
   }, []);
@@ -38,7 +45,7 @@ export default function OverdueTasks() {
                     const days = Math.floor((Date.now() - due) / 86400000);
                     return (
                       <tr key={i}>
-                        <td>{t.employeeId}</td>
+                        <td>{nameMap[t.employeeId] || t.employeeId}</td>
                         <td>{t.title}</td>
                         <td>{due.toLocaleDateString()}</td>
                         <td><span className="badge badge-red">{days}d</span></td>
