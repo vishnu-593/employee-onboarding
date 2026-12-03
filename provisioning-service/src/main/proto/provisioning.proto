@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+option java_package = "com.onboarding.grpc";
+option java_outer_classname = "ProvisioningProto";
+option java_multiple_files = true;
+
+package provisioning;
+
+service ProvisioningGrpcService {
+    rpc TriggerProvisioning (TriggerProvisioningRequest) returns (TriggerProvisioningResponse);
+}
+
+message TriggerProvisioningRequest {
+    string employee_id = 1;
+    string department  = 2;
+    string role        = 3;
+    string email       = 4;
+    string name        = 5;
+}
+
+message TriggerProvisioningResponse {
+    bool   success = 1;
+    string message = 2;
+}

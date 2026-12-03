@@ -18,6 +18,7 @@ spec:
       containers:
         - name: profile-service
           image: kallemvamshi1103/profile-service:1.0.0
+          imagePullPolicy: Always
           ports:
             - containerPort: 3001
           env:
@@ -42,12 +43,10 @@ spec:
                 secretKeyRef: { name: onboarding-secrets, key: RABBITMQ_PASSWORD }
             - name: RABBITMQ_URL
               value: "amqp://$(RABBITMQ_USER):$(RABBITMQ_PASSWORD)@rabbitmq:5672"
-            - name: CHECKLIST_SERVICE_URL
-              valueFrom:
-                configMapKeyRef: { name: onboarding-config, key: CHECKLIST_SERVICE_URL }
-            - name: PROVISIONING_SERVICE_URL
-              valueFrom:
-                configMapKeyRef: { name: onboarding-config, key: PROVISIONING_SERVICE_URL }
+            - name: CHECKLIST_SERVICE_HOST
+              value: "checklist-service"
+            - name: PROVISIONING_SERVICE_HOST
+              value: "provisioning-service"
           livenessProbe:
             httpGet: { path: /health, port: 3001 }
             initialDelaySeconds: 120

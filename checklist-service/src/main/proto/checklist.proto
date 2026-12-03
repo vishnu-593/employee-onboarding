@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+option java_package = "com.onboarding.grpc";
+option java_outer_classname = "ChecklistProto";
+option java_multiple_files = true;
+
+package checklist;
+
+service ChecklistGrpcService {
+    rpc GenerateChecklist (GenerateChecklistRequest) returns (GenerateChecklistResponse);
+}
+
+message GenerateChecklistRequest {
+    string employee_id = 1;
+    string department  = 2;
+    string role        = 3;
+    string start_date  = 4;
+}
+
+message GenerateChecklistResponse {
+    bool   success       = 1;
+    string message       = 2;
+    int32  tasks_created = 3;
+}

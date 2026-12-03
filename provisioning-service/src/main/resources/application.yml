@@ -21,6 +21,10 @@ mini:
   ldap:
     url: ${MINI_LDAP_URL:http://localhost:3005}
 
+grpc:
+  server:
+    port: 9090
+
 resilience4j:
   circuitbreaker:
     instances:

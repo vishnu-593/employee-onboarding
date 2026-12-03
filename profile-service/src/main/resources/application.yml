@@ -18,13 +18,14 @@ spring:
   rabbitmq:
     addresses: ${RABBITMQ_URL:amqp://admin:admin123@localhost:5672}
 
-checklist:
-  service:
-    url: ${CHECKLIST_SERVICE_URL:http://localhost:3002}
-
-provisioning:
-  service:
-    url: ${PROVISIONING_SERVICE_URL:http://localhost:3003}
+grpc:
+  client:
+    checklist-service:
+      address: 'static://${CHECKLIST_SERVICE_HOST:localhost}:9090'
+      negotiationType: PLAINTEXT
+    provisioning-service:
+      address: 'static://${PROVISIONING_SERVICE_HOST:localhost}:9090'
+      negotiationType: PLAINTEXT
 
 management:
   endpoints:

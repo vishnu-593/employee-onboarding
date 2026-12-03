@@ -2,14 +2,17 @@ package com.onboarding.profile.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.onboarding.grpc.ChecklistGrpcServiceGrpc;
+import com.onboarding.grpc.GenerateChecklistRequest;
+import com.onboarding.grpc.ProvisioningGrpcServiceGrpc;
+import com.onboarding.grpc.TriggerProvisioningRequest;
 import com.onboarding.profile.model.Employee;
 import com.onboarding.profile.repository.EmployeeRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.devh.boot.grpc.client.inject.GrpcClient;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
 
 import java.util.*;
 
@@ -20,14 +23,13 @@ public class EmployeeService {
 
     private final EmployeeRepository repository;
     private final RabbitTemplate rabbitTemplate;
-    private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
 
-    @Value("${checklist.service.url}")
-    private String checklistUrl;
+    @GrpcClient("checklist-service")
+    private ChecklistGrpcServiceGrpc.ChecklistGrpcServiceBlockingStub checklistStub;
 
-    @Value("${provisioning.service.url}")
-    private String provisioningUrl;
+    @GrpcClient("provisioning-service")
+    private ProvisioningGrpcServiceGrpc.ProvisioningGrpcServiceBlockingStub provisioningStub;
 
     private static final String EXCHANGE = "onboarding";
 
@@ -45,40 +47,44 @@ public class EmployeeService {
 
         employee = repository.save(employee);
 
-        // Look up manager email
         String managerEmail = null;
         if (employee.getManagerId() != null) {
             managerEmail = repository.findById(employee.getManagerId())
                     .map(Employee::getEmail).orElse(null);
         }
 
-        // Synchronous HTTP: generate checklist
+        // gRPC: generate checklist
         try {
-            Map<String, Object> clBody = Map.of(
-                    "employeeId", employee.getId().toString(),
-                    "department", employee.getDepartment(),
-                    "role", employee.getRole(),
-                    "startDate", employee.getStartDate() != null ? employee.getStartDate().toString() : ""
-            );
-            restTemplate.postForObject(checklistUrl + "/checklist/generate", clBody, Map.class);
+            var req = GenerateChecklistRequest.newBuilder()
+                    .setEmployeeId(employee.getId().toString())
+                    .setDepartment(employee.getDepartment())
+                    .setRole(employee.getRole() != null ? employee.getRole() : "")
+                    .setStartDate(employee.getStartDate() != null ? employee.getStartDate().toString() : "")
+                    .build();
+            var resp = checklistStub.generateChecklist(req);
+            log.info("[gRPC] Checklist response: success={} tasks={} message={}",
+                    resp.getSuccess(), resp.getTasksCreated(), resp.getMessage());
         } catch (Exception e) {
-            log.warn("Checklist service unavailable: {}", e.getMessage());
+            log.warn("[gRPC] Checklist service unavailable: {}", e.getMessage());
         }
 
-        // Synchronous HTTP: trigger provisioning
+        // gRPC: trigger provisioning
         try {
-            Map<String, Object> pvBody = Map.of(
-                    "department", employee.getDepartment(),
-                    "role", employee.getRole(),
-                    "email", employee.getEmail(),
-                    "name", employee.getName()
-            );
-            restTemplate.postForObject(provisioningUrl + "/provision/" + employee.getId(), pvBody, Map.class);
+            var req = TriggerProvisioningRequest.newBuilder()
+                    .setEmployeeId(employee.getId().toString())
+                    .setDepartment(employee.getDepartment())
+                    .setRole(employee.getRole() != null ? employee.getRole() : "")
+                    .setEmail(employee.getEmail())
+                    .setName(employee.getName())
+                    .build();
+            var resp = provisioningStub.triggerProvisioning(req);
+            log.info("[gRPC] Provisioning response: success={} message={}",
+                    resp.getSuccess(), resp.getMessage());
         } catch (Exception e) {
-            log.warn("Provisioning service unavailable: {}", e.getMessage());
+            log.warn("[gRPC] Provisioning service unavailable: {}", e.getMessage());
         }
 
-        // Async: publish event
+        // Async: publish RabbitMQ event
         Map<String, Object> event = new LinkedHashMap<>();
         event.put("employeeId", employee.getId().toString());
         event.put("name", employee.getName());

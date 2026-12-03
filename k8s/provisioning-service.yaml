@@ -18,8 +18,10 @@ spec:
       containers:
         - name: provisioning-service
           image: kallemvamshi1103/provisioning-service:1.0.0
+          imagePullPolicy: Always
           ports:
             - containerPort: 3003
+            - containerPort: 9090
           env:
             - name: PORT
               value: "3003"
@@ -66,5 +68,9 @@ spec:
   selector:
     app: provisioning-service
   ports:
-    - port: 3003
+    - name: http
+      port: 3003
       targetPort: 3003
+    - name: grpc
+      port: 9090
+      targetPort: 9090
